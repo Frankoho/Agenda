@@ -7,20 +7,23 @@
 <link rel="manifest" href="/publico/manifest.json">
 <link rel="icon" href="/publico/icono-192.png">
 <link rel="apple-touch-icon" href="/publico/icono-180.png">
-<meta name="theme-color" content="#1f2937">
+<meta name="theme-color" content="#3a34b8">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: #f4f5f7; color: #1f2937; font: 16px/1.45 system-ui, sans-serif; }
-  form { background: white; border-radius: 12px; padding: 24px; width: 100%; max-width: 360px; display: grid; gap: 14px; }
-  h1 { margin: 0; font-size: 1.5rem; }
-  label { display: grid; gap: 4px; font-size: .9rem; color: #4b5563; }
-  input, button { font: inherit; padding: 10px; border: 1px solid #9ca3af; border-radius: 8px; }
-  button { background: #1f2937; color: white; border-color: #1f2937; cursor: pointer; }
-  #aviso { margin: 0; min-height: 1.4em; color: #b91c1c; font-weight: 600; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: #3a34b8; color: #1d2350; font: 16px/1.45 system-ui, sans-serif; }
+  form { background: white; border-radius: 20px; padding: 24px; width: 100%; max-width: 360px; display: grid; gap: 14px; }
+  img { width: 120px; height: 120px; border-radius: 28px; justify-self: center; }
+  h1 { margin: 0; font-size: 1.6rem; text-align: center; }
+  label { display: grid; gap: 4px; font-size: .9rem; color: #5a6190; }
+  input, button { font: inherit; color: #1d2350; padding: 10px; border: 1px solid #a9b0d9; border-radius: 10px; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #ffc83d; outline-offset: 1px; }
+  button { background: #ffc83d; border-color: #ffc83d; font-weight: 700; cursor: pointer; }
+  #aviso { margin: 0; min-height: 1.4em; color: #b01925; font-weight: 600; }
 </style>
 </head>
 <body>
 <form id="formulario">
+  <img src="/publico/logo.svg" alt="">
   <h1>Mi agenda</h1>
   <label>Usuario <input name="usuario" autocomplete="username" required autofocus></label>
   <label>Contraseña <input name="clave" type="password" autocomplete="current-password" required></label>

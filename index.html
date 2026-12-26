@@ -7,45 +7,65 @@
 <link rel="manifest" href="/publico/manifest.json">
 <link rel="icon" href="/publico/icono-192.png">
 <link rel="apple-touch-icon" href="/publico/icono-180.png">
-<meta name="theme-color" content="#1f2937">
+<meta name="theme-color" content="#3a34b8">
 <style>
-  :root { --turno:#d97706; --clase:#2563eb; --entrega:#7c3aed; --personal:#059669; --choque:#dc2626; }
+  :root {
+    --tinta:#1d2350; --suave:#5a6190; --fondo:#eef1ff; --indigo:#3a34b8; --sol:#ffc83d;
+    --turno:#f07a13; --clase:#2f6bff; --entrega:#c02ab0; --personal:#0c8f6f; --choque:#d92d3a;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; background: #f4f5f7; color: #1f2937; font: 16px/1.45 system-ui, sans-serif; }
-  main { max-width: 1200px; margin: auto; }
-  h1, h2 { margin: 0 0 12px; }
-  h2 { font-size: 1.15rem; }
-  section { background: white; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta); font: 16px/1.45 system-ui, sans-serif; }
+  .cabecera { background: var(--indigo); color: white; padding: 14px 24px; }
+  .cabecera > div { max-width: 1200px; margin: auto; display: flex; align-items: center; gap: 12px; }
+  .cabecera img { width: 52px; height: 52px; border-radius: 14px; }
+  .cabecera h1 { margin: 0 auto 0 0; font-size: 1.6rem; }
+  .cabecera button { background: transparent; color: white; border-color: #a5a2ee; }
+  .cabecera button:hover { background: #2c2793; }
+  main { max-width: 1200px; margin: auto; padding: 20px 24px; }
+  h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  section { background: white; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
   form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-  label { display: grid; gap: 4px; font-size: .85rem; color: #4b5563; }
-  input, select, button { font: inherit; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 8px; background: white; }
+  label { display: grid; gap: 4px; font-size: .85rem; color: var(--suave); }
+  input, select, button { font: inherit; color: var(--tinta); padding: 8px 12px; border: 1px solid #a9b0d9; border-radius: 10px; background: white; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid var(--sol); outline-offset: 1px; }
   button { cursor: pointer; }
-  .principal { background: #1f2937; color: white; border-color: #1f2937; }
+  button:hover { background: var(--fondo); }
+  .principal, .principal:hover { background: var(--sol); border-color: var(--sol); font-weight: 700; }
   #aviso { margin: 12px 0 0; font-weight: 600; min-height: 1.4em; }
-  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
-  .barra h2 { margin: 0 auto 0 0; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 14px; }
+  .barra h2 { margin: 0 auto 0 0; align-self: center; }
   #semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-  .dia { background: #f4f5f7; border-radius: 8px; padding: 8px; min-height: 140px; }
-  .dia.hoy { outline: 2px solid #1f2937; }
+  .dia { background: var(--fondo); border-radius: 12px; padding: 8px; min-height: 140px; }
   .dia h3 { margin: 0 0 8px; font-size: .9rem; }
-  .evento { background: white; border-left: 5px solid; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: .85rem; overflow-wrap: anywhere; }
-  .evento small { display: block; color: #4b5563; }
-  .turno { border-color: var(--turno); } .clase { border-color: var(--clase); }
-  .entrega { border-color: var(--entrega); } .personal { border-color: var(--personal); }
-  .evento.choque { background: #fee2e2; }
-  .evento .alerta { color: #b91c1c; font-weight: 600; }
-  @media (max-width: 800px) { body { padding: 12px; } #semana { grid-template-columns: 1fr; } .dia { min-height: 0; } }
-    
-    .evento button { padding: 2px 8px; margin-top: 4px; font-size: .75rem; }
+  .dia.hoy { outline: 3px solid var(--sol); }
+  .evento { border-left: 5px solid; border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; font-size: .85rem; overflow-wrap: anywhere; }
+  .evento small { display: block; color: #474e7c; }
+  .turno { border-color: var(--turno); background: #ffeedb; }
+  .clase { border-color: var(--clase); background: #dfe9ff; }
+  .entrega { border-color: var(--entrega); background: #fbe3f8; }
+  .personal { border-color: var(--personal); background: #d9f5ec; }
+  .evento.choque { background: #ffdfe1; box-shadow: inset 0 0 0 2px var(--choque); }
+  .evento .alerta { color: #b01925; font-weight: 700; }
+  .evento button { padding: 2px 8px; margin-top: 4px; font-size: .75rem; }
   .evento button + button { margin-left: 4px; }
-  .evento.hecho strong { text-decoration: line-through; color: #6b7280; }
+  .evento.hecho { opacity: .75; }
+  .evento.hecho strong { text-decoration: line-through; }
+  @media (max-width: 800px) {
+    .cabecera { padding: 12px; } .cabecera img { width: 44px; height: 44px; }
+    main { padding: 12px; } #semana { grid-template-columns: 1fr; } .dia { min-height: 0; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Mi agenda</h1>
-  <p><button id="salir">Salir</button></p>
+<header class="cabecera">
+  <div>
+    <img src="/publico/logo.svg" alt="">
+    <h1>Mi agenda</h1>
+    <button id="salir">Salir</button>
+  </div>
+</header>
 
+<main>
   <section>
     <h2>Agregar evento</h2>
     <form id="formulario">
@@ -179,7 +199,7 @@ async function cargar() {
 }
 function avisar(texto, malo) {
   $("aviso").textContent = texto;
-  $("aviso").style.color = malo ? "#b91c1c" : "#047857";
+  $("aviso").style.color = malo ? "#b01925" : "#0b7a5f";
 }
 
 formulario.addEventListener("submit", async ev => {
