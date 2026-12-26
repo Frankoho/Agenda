@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar a mi agenda</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: #f4f5f7; color: #1f2937; font: 16px/1.45 system-ui, sans-serif; }
+  form { background: white; border-radius: 12px; padding: 24px; width: 100%; max-width: 360px; display: grid; gap: 14px; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  label { display: grid; gap: 4px; font-size: .9rem; color: #4b5563; }
+  input, button { font: inherit; padding: 10px; border: 1px solid #9ca3af; border-radius: 8px; }
+  button { background: #1f2937; color: white; border-color: #1f2937; cursor: pointer; }
+  #aviso { margin: 0; min-height: 1.4em; color: #b91c1c; font-weight: 600; }
+</style>
+</head>
+<body>
+<form id="formulario">
+  <h1>Mi agenda</h1>
+  <label>Usuario <input name="usuario" autocomplete="username" required autofocus></label>
+  <label>Contraseña <input name="clave" type="password" autocomplete="current-password" required></label>
+  <button>Entrar</button>
+  <p id="aviso" role="alert"></p>
+</form>
+
+<script>
+const formulario = document.getElementById("formulario");
+const aviso = document.getElementById("aviso");
+
+formulario.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  aviso.textContent = "";
+  const datos = Object.fromEntries(new FormData(formulario));
+  try {
+    const r = await fetch("/entrar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    if (r.ok) {
+      location.href = "/";
+    } else {
+      aviso.textContent = (await r.json()).detail;
+      formulario.clave.value = "";
+    }
+  } catch {
+    aviso.textContent = "No hay conexión con el servidor.";
+  }
+});
+</script>
+</body>
+</html>

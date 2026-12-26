@@ -15,6 +15,13 @@ def conectar():
         UNIQUE (titulo, inicio)
     )
     """)
+    db.execute("""
+    CREATE TABLE IF NOT EXISTS usuarios (
+        id      INTEGER PRIMARY KEY,
+        usuario TEXT NOT NULL UNIQUE,
+        clave   TEXT NOT NULL
+    )
+    """)
     return db
 
 def agregar(titulo, tipo, inicio, fin=None, origen=None):
@@ -55,5 +62,20 @@ def marcar(id):
         cursor = db.execute("UPDATE eventos SET hecho = 1 - hecho WHERE id = ?", (id,))
         db.commit()
         return cursor.rowcount
+    finally:
+        db.close()
+
+def crear_usuario(usuario, clave):
+    db = conectar()
+    try:
+        db.execute("INSERT INTO usuarios (usuario, clave) VALUES (?, ?)", (usuario, clave))
+        db.commit()
+    finally:
+        db.close()
+
+def buscar_usuario(usuario):
+    db = conectar()
+    try:
+        return db.execute("SELECT * FROM usuarios WHERE usuario = ?", (usuario,)).fetchone()
     finally:
         db.close()

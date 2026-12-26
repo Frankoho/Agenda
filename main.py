@@ -1,14 +1,19 @@
+import os
+import secrets
 import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from starlette.middleware.sessions import SessionMiddleware
 
 import calendario
+import claves
 
 app = FastAPI(title="Mi agenda")
+app.add_middleware(SessionMiddleware, secret_key=os.environ.get("AGENDA_SECRETO") or secrets.token_hex(32))
 
 class Evento(BaseModel):
     titulo: str
@@ -73,3 +78,21 @@ def marcar_evento(id: int):
     if calendario.marcar(id) == 0:
         raise HTTPException(404, "Ese evento no existe")
     return {"mensaje": "Actualizado"}
+
+
+
+class Entrada(BaseModel):
+    usuario: str
+    clave: str
+
+@app.get("/entrar", include_in_schema=False)
+def pantalla_entrar():
+    return FileResponse("entrar.html")
+
+@app.post("/entrar")
+def entrar(datos: Entrada, request: Request):
+    encontrado = calendario.buscar_usuario(datos.usuario)
+    if encontrado is None or not claves.revisar(datos.clave, encontrado["clave"]):
+     raise HTTPException(401, "Usuario o contraseña incorrectos")
+    request.session["usuario"] = encontrado["usuario"]
+    return {"mensaje": "Bienvenido"}
