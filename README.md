@@ -54,12 +54,13 @@ La documentación de la API queda en `http://127.0.0.1:8000/docs`.
 | PUT | `/eventos/{id}/hecho` | Marca o desmarca un evento como hecho |
 | DELETE | `/eventos/{id}` | Borra un evento |
 
-- ## Lo que aprendí
+## Lo que aprendí
+
+Este es uno de los proyectos que hago para autoformarme. Busqué crear algo útil para mi vida diaria que también me permitiera avanzar y ganar experiencia en distintas áreas de sistemas.
 
 - **Repasar lo visto en la carrera en un proyecto real.** Usé ciclos, condiciones, funciones y consultas SQL para resolver un problema mío, no un ejercicio.
 - **Leer los errores en vez de asustarme.** Varias veces la app no arrancó por un espacio de más, unos paréntesis o una llave que faltaba. Aprendí a buscar el archivo y la línea en el mensaje.
 - **Usar Git y GitHub con mis proyectos.** Aprendí a guardar versiones, a subirlas y a dejar afuera los archivos con datos personales.
--**Este es uno de los proyectos que realizo para autoformarme, busque crear algo que me sea útil para mi vida diario y que tambien me permita avanzar y ganar expericencia en distintas áereas dentro de sistemas**
 
 ## Lo que sigue
 
