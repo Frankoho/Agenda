@@ -54,8 +54,6 @@ La documentación de la API queda en `http://127.0.0.1:8000/docs`.
 | PUT | `/eventos/{id}/hecho` | Marca o desmarca un evento como hecho |
 | DELETE | `/eventos/{id}` | Borra un evento |
 
-## Lo que aprendí
-
 - ## Lo que aprendí
 
 - **Repasar lo visto en la carrera en un proyecto real.** Usé ciclos, condiciones, funciones y consultas SQL para resolver un problema mío, no un ejercicio.
