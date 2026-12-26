@@ -4,8 +4,8 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -25,14 +25,23 @@ class Evento(BaseModel):
 
 def texto(fecha):
     return fecha.strftime("%Y-%m-%d %H:%M") if fecha else None
+
 @app.get("/", include_in_schema=False)
-def pantalla():
+def pantalla(request: Request):
+    if "usuario" not in request.session:
+        return RedirectResponse("/entrar")
     return FileResponse("index.html")
-@app.get("/eventos")
+
+# El portero: solo deja pasar a quien ya entró
+def exigir_entrada(request: Request):
+    if "usuario" not in request.session:
+        raise HTTPException(401, "Tienes que entrar primero")
+
+@app.get("/eventos", dependencies=[Depends(exigir_entrada)])
 def ver_eventos():
     return calendario.listar()
 
-@app.post("/eventos", status_code=201)
+@app.post("/eventos", status_code=201, dependencies=[Depends(exigir_entrada)])
 def crear_evento(e: Evento):
     if e.tipo != "entrega" and e.fin is None:
         raise HTTPException(422, "Falta la hora de fin")
@@ -40,7 +49,6 @@ def crear_evento(e: Evento):
         raise HTTPException(422, "El fin debe ser después del inicio")
     if e.repetir_hasta and e.repetir_hasta < e.inicio.date():
         raise HTTPException(422, "La fecha final debe ser después del inicio")
-
     # Punto de partida
     inicio = e.inicio
     fin = e.fin
@@ -67,13 +75,13 @@ def crear_evento(e: Evento):
         mensaje += ". Ojo: se cruza con " + ", ".join(sorted(set(choques)))
     return {"mensaje": mensaje, "choques": choques}
 
-@app.delete("/eventos/{id}")
+@app.delete("/eventos/{id}", dependencies=[Depends(exigir_entrada)])
 def borrar_evento(id: int):
     if calendario.borrar(id) == 0:
         raise HTTPException(404, "Ese evento no existe")
     return {"mensaje": "Borrado"}
 
-@app.put("/eventos/{id}/hecho")
+@app.put("/eventos/{id}/hecho", dependencies=[Depends(exigir_entrada)])
 def marcar_evento(id: int):
     if calendario.marcar(id) == 0:
         raise HTTPException(404, "Ese evento no existe")
