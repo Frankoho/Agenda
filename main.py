@@ -1,6 +1,7 @@
 import os
 import secrets
 import sqlite3
+import time
 from datetime import date, datetime, timedelta
 from typing import Literal, Optional
 
@@ -30,7 +31,7 @@ def texto(fecha):
 def pantalla(request: Request):
     if "usuario" not in request.session:
         return RedirectResponse("/entrar")
-    return FileResponse("index.html")
+    return FileResponse(calendario.CARPETA / "index.html")
 
 # El portero: solo deja pasar a quien ya entró
 def exigir_entrada(request: Request):
@@ -95,13 +96,26 @@ class Entrada(BaseModel):
 
 @app.get("/entrar", include_in_schema=False)
 def pantalla_entrar():
-    return FileResponse("entrar.html")
+    return FileResponse(calendario.CARPETA / "entrar.html")
+
+INTENTOS = 5
+ESPERA = 60  # segundos
+fallos = []
+
+def demasiados_fallos():
+    ahora = time.time()
+    fallos[:] = [f for f in fallos if ahora - f < ESPERA]
+    return len(fallos) >= INTENTOS
 
 @app.post("/entrar")
 def entrar(datos: Entrada, request: Request):
+    if demasiados_fallos():
+        raise HTTPException(429, "Demasiados intentos. Espera un minuto.")
     encontrado = calendario.buscar_usuario(datos.usuario)
     if encontrado is None or not claves.revisar(datos.clave, encontrado["clave"]):
-     raise HTTPException(401, "Usuario o contraseña incorrectos")
+        fallos.append(time.time())
+        raise HTTPException(401, "Usuario o contraseña incorrectos")
+    fallos.clear()
     request.session["usuario"] = encontrado["usuario"]
     return {"mensaje": "Bienvenido"}
 

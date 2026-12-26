@@ -1,7 +1,10 @@
 import sqlite3
+from pathlib import Path
+
+CARPETA = Path(__file__).parent
 
 def conectar():
-    db = sqlite3.connect("agenda.db")
+    db = sqlite3.connect(CARPETA / "agenda.db")
     db.row_factory = sqlite3.Row
     db.execute("""
     CREATE TABLE IF NOT EXISTS eventos (
