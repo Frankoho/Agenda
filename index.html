@@ -67,7 +67,7 @@
 
 <main>
   <section>
-    <h2>Agregar evento</h2>
+    <h2 id="tituloFormulario">Agregar evento</h2>
     <form id="formulario">
       <label>Título <input name="titulo" required></label>
       <label>Tipo
@@ -82,8 +82,9 @@
       <label><span id="textoInicio">Empieza</span> <input type="time" name="inicio" required></label>
       <label id="campoFin">Termina <input type="time" name="fin" required></label>
       <label>Origen <input name="origen" placeholder="UdeA, INCCA, Manila"></label>
-      <label>Repetir hasta (opcional) <input type="date" name="repetir"></label>
-      <button class="principal">Guardar</button>
+      <label id="campoRepetir">Repetir hasta (opcional) <input type="date" name="repetir"></label>
+      <button class="principal" id="guardar">Guardar</button>
+      <button type="button" id="cancelar" hidden>Cancelar</button>
     </form>
     <p id="aviso" role="status"></p>
   </section>
@@ -113,6 +114,7 @@
 const $ = id => document.getElementById(id);
 const formulario = $("formulario");
 let eventos = [];
+let editando = null;   // id del evento que se está cambiando
 let lunes = lunesDe(new Date());
 
 // ---- Fechas ----
@@ -154,10 +156,13 @@ function tarjeta(e) {
     };
   }
 
+  linea(caja, "button", "Editar").onclick = () => editar(e);
+
   const boton = linea(caja, "button", "Borrar");
   boton.onclick = async () => {
     if (!confirm(`¿Borrar "${e.titulo}"?`)) return;
     const r = await fetch(`/eventos/${e.id}`, { method: "DELETE" });
+    if (r.ok && editando === e.id) dejarDeEditar();
     avisar(r.ok ? "Borrado" : "No se pudo borrar", !r.ok);
     await cargar();
   };
@@ -211,11 +216,11 @@ formulario.addEventListener("submit", async ev => {
     inicio: `${d.fecha} ${d.inicio}`,
     fin: d.tipo === "entrega" ? null : `${d.fecha} ${d.fin}`,
     origen: d.origen.trim() || null,
-    repetir_hasta: d.repetir || null,
+    repetir_hasta: editando ? null : d.repetir || null,
   };
   try {
-    const r = await fetch("/eventos", {
-      method: "POST",
+    const r = await fetch(editando ? `/eventos/${editando}` : "/eventos", {
+      method: editando ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(evento),
     });
@@ -224,6 +229,7 @@ formulario.addEventListener("submit", async ev => {
     avisar(datos.mensaje, datos.choques.length > 0);
     lunes = lunesDe(new Date(d.fecha + "T00:00"));
     formulario.titulo.value = "";
+    dejarDeEditar();
     await cargar();
   } catch {
     avisar("No hay conexión con el servidor. ¿Está prendido?", true);
@@ -231,13 +237,41 @@ formulario.addEventListener("submit", async ev => {
 });
 
 // Las entregas solo tienen hora límite
-formulario.tipo.addEventListener("change", () => {
+function ajustarTipo() {
   const entrega = formulario.tipo.value === "entrega";
   $("campoFin").hidden = entrega;
   $("campoFin").style.display = entrega ? "none" : "";
   formulario.fin.disabled = entrega;
   $("textoInicio").textContent = entrega ? "Hora límite" : "Empieza";
-});
+}
+formulario.tipo.addEventListener("change", ajustarTipo);
+
+// ---- Editar: el mismo formulario, con los datos del evento ----
+function modoEditar(id) {
+  editando = id;
+  $("tituloFormulario").textContent = id ? "Editar evento" : "Agregar evento";
+  $("guardar").textContent = id ? "Guardar cambios" : "Guardar";
+  $("cancelar").hidden = !id;
+  $("campoRepetir").style.display = id ? "none" : "";
+}
+function editar(e) {
+  formulario.titulo.value = e.titulo;
+  formulario.tipo.value = e.tipo;
+  formulario.fecha.value = e.inicio.slice(0, 10);
+  formulario.inicio.value = e.inicio.slice(11);
+  formulario.fin.value = e.fin ? e.fin.slice(11) : "";
+  formulario.origen.value = e.origen || "";
+  ajustarTipo();
+  modoEditar(e.id);
+  avisar("");
+  formulario.scrollIntoView({ block: "center" });
+  formulario.titulo.focus({ preventScroll: true });
+}
+function dejarDeEditar() {
+  if (editando) formulario.titulo.value = "";
+  modoEditar(null);
+}
+$("cancelar").onclick = dejarDeEditar;
 
 $("anterior").onclick = () => { lunes = mover(lunes, -7); dibujar(); };
 $("siguiente").onclick = () => { lunes = mover(lunes, 7); dibujar(); };

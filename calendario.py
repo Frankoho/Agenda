@@ -50,6 +50,18 @@ def listar():
         return [dict(fila) for fila in filas]
     finally:
         db.close()
+def editar(id, titulo, tipo, inicio, fin=None, origen=None):
+    db = conectar()
+    try:
+        cursor = db.execute(
+            "UPDATE eventos SET titulo = ?, tipo = ?, inicio = ?, fin = ?, origen = ? WHERE id = ?",
+            (titulo, tipo, inicio, fin, origen, id),
+        )
+        db.commit()
+        return cursor.rowcount
+    finally:
+        db.close()
+
 def borrar(id):
     db = conectar()
     try:

@@ -1,4 +1,3 @@
-import os
 import secrets
 import sqlite3
 import time
@@ -14,8 +13,15 @@ from starlette.middleware.sessions import SessionMiddleware
 import calendario
 import claves
 
+def leer_secreto():
+    """La clave que firma las sesiones. Se crea sola la primera vez y no va a Git."""
+    ruta = calendario.CARPETA / "secreto.txt"
+    if not ruta.exists():
+        ruta.write_text(secrets.token_hex(32))
+    return ruta.read_text().strip()
+
 app = FastAPI(title="Mi agenda")
-app.add_middleware(SessionMiddleware, secret_key=os.environ.get("AGENDA_SECRETO") or secrets.token_hex(32))
+app.add_middleware(SessionMiddleware, secret_key=leer_secreto())
 app.mount("/publico", StaticFiles(directory=calendario.CARPETA / "publico"))
 
 class Evento(BaseModel):
@@ -33,7 +39,7 @@ def texto(fecha):
 def pantalla(request: Request):
     if "usuario" not in request.session:
         return RedirectResponse("/entrar")
-    return FileResponse(calendario.CARPETA / "index.html")
+    return FileResponse(calendario.CARPETA / "index.html", headers={"Cache-Control": "no-cache"})
 
 # El portero: solo deja pasar a quien ya entró
 def exigir_entrada(request: Request):
@@ -44,14 +50,17 @@ def exigir_entrada(request: Request):
 def ver_eventos():
     return calendario.listar()
 
-@app.post("/eventos", status_code=201, dependencies=[Depends(exigir_entrada)])
-def crear_evento(e: Evento):
+def validar(e: Evento):
     if e.tipo != "entrega" and e.fin is None:
         raise HTTPException(422, "Falta la hora de fin")
     if e.fin and e.fin <= e.inicio:
         raise HTTPException(422, "El fin debe ser después del inicio")
     if e.repetir_hasta and e.repetir_hasta < e.inicio.date():
         raise HTTPException(422, "La fecha final debe ser después del inicio")
+
+@app.post("/eventos", status_code=201, dependencies=[Depends(exigir_entrada)])
+def crear_evento(e: Evento):
+    validar(e)
     # Punto de partida
     inicio = e.inicio
     fin = e.fin
@@ -78,6 +87,17 @@ def crear_evento(e: Evento):
         mensaje += ". Ojo: se cruza con " + ", ".join(sorted(set(choques)))
     return {"mensaje": mensaje, "choques": choques}
 
+@app.put("/eventos/{id}", dependencies=[Depends(exigir_entrada)])
+def editar_evento(id: int, e: Evento):
+    validar(e)
+    try:
+        cambiados = calendario.editar(id, e.titulo, e.tipo, texto(e.inicio), texto(e.fin), e.origen)
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "Ya hay otro evento igual a esa hora")
+    if cambiados == 0:
+        raise HTTPException(404, "Ese evento no existe")
+    return {"mensaje": "Cambios guardados", "choques": []}
+
 @app.delete("/eventos/{id}", dependencies=[Depends(exigir_entrada)])
 def borrar_evento(id: int):
     if calendario.borrar(id) == 0:
@@ -98,7 +118,7 @@ class Entrada(BaseModel):
 
 @app.get("/entrar", include_in_schema=False)
 def pantalla_entrar():
-    return FileResponse(calendario.CARPETA / "entrar.html")
+    return FileResponse(calendario.CARPETA / "entrar.html", headers={"Cache-Control": "no-cache"})
 
 INTENTOS = 5
 ESPERA = 60  # segundos

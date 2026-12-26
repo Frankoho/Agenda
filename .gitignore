@@ -3,3 +3,4 @@ agenda.db
 *.zip
 prueba.py
 cargar_horario.py
+secreto.txt

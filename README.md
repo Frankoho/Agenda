@@ -14,7 +14,8 @@ Estudio y trabajo por turnos que cambian cada semana. Necesitaba ver de un vista
 - Marca en rojo los eventos que se cruzan y dice con cuál chocan.
 - Repite un evento cada semana hasta la fecha que elijas.
 - Lista las entregas pendientes y permite marcarlas como hechas.
-- Se adapta a la pantalla del celular.
+- Pide usuario y contraseña, y frena los intentos repetidos.
+- Se instala en el celular como una app.
 
 ## Tecnologías
 
@@ -30,6 +31,7 @@ Necesitas Python 3.10 o superior.
 git clone https://github.com/Frankoho/Agenda.git
 cd Agenda
 python -m pip install -r requirements.txt
+python crear_usuario.py
 python -m uvicorn main:app --reload
 ```
 
@@ -43,7 +45,11 @@ La documentación de la API queda en `http://127.0.0.1:8000/docs`.
 |---|---|
 | `calendario.py` | Lee y escribe en la base de datos |
 | `main.py` | Recibe las peticiones y valida los datos |
-| `index.html` | La pantalla |
+| `claves.py` | Protege las contraseñas con sal y scrypt |
+| `crear_usuario.py` | Crea un usuario desde la terminal |
+| `index.html` y `entrar.html` | Las pantallas |
+| `publico/` | Logo, íconos y la ficha de la app |
+| `.github/workflows/publicar.yml` | Sube cada cambio al servidor |
 
 ## Rutas de la API
 
@@ -52,7 +58,12 @@ La documentación de la API queda en `http://127.0.0.1:8000/docs`.
 | GET | `/eventos` | Lista todos los eventos |
 | POST | `/eventos` | Crea un evento, o uno por semana si se repite |
 | PUT | `/eventos/{id}/hecho` | Marca o desmarca un evento como hecho |
+| PUT | `/eventos/{id}` | Cambia un evento |
 | DELETE | `/eventos/{id}` | Borra un evento |
+| POST | `/entrar` | Inicia la sesión |
+| POST | `/salir` | Cierra la sesión |
+
+Todas las rutas de eventos piden haber entrado antes.
 
 ## Lo que aprendí
 
@@ -64,8 +75,9 @@ Este es uno de los proyectos que hago para autoformarme. Busqué crear algo úti
 
 ## Lo que sigue
 
-- [ ] Inicio de sesión
-- [ ] Publicarla en internet
-- [ ] Instalarla en el celular como PWA
+- [x] Inicio de sesión
+- [x] Publicarla en internet
+- [x] Instalarla en el celular como PWA
+- [x] Publicación automática con GitHub Actions
 - [ ] Notificaciones de entregas
 - [ ] Agregar eventos por voz
