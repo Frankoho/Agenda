@@ -1,0 +1,75 @@
+import sqlite3
+from datetime import date, datetime, timedelta
+from typing import Literal, Optional
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+import calendario
+
+app = FastAPI(title="Mi agenda")
+
+class Evento(BaseModel):
+    titulo: str
+    tipo: Literal["turno", "clase", "entrega", "personal"]
+    inicio: datetime
+    fin: Optional[datetime] = None
+    origen: Optional[str] = None
+    repetir_hasta: Optional[date] = None
+
+def texto(fecha):
+    return fecha.strftime("%Y-%m-%d %H:%M") if fecha else None
+@app.get("/", include_in_schema=False)
+def pantalla():
+    return FileResponse("index.html")
+@app.get("/eventos")
+def ver_eventos():
+    return calendario.listar()
+
+@app.post("/eventos", status_code=201)
+def crear_evento(e: Evento):
+    if e.tipo != "entrega" and e.fin is None:
+        raise HTTPException(422, "Falta la hora de fin")
+    if e.fin and e.fin <= e.inicio:
+        raise HTTPException(422, "El fin debe ser después del inicio")
+    if e.repetir_hasta and e.repetir_hasta < e.inicio.date():
+        raise HTTPException(422, "La fecha final debe ser después del inicio")
+
+    # Punto de partida
+    inicio = e.inicio
+    fin = e.fin
+    hasta = e.repetir_hasta or e.inicio.date()
+    creados = 0
+    choques = []
+
+    # Una vuelta por cada semana
+    while inicio.date() <= hasta:
+        try:
+            choques += calendario.agregar(e.titulo, e.tipo, texto(inicio), texto(fin), e.origen)
+            creados += 1
+        except sqlite3.IntegrityError:
+            pass
+        inicio = inicio + timedelta(days=7)
+        if fin:
+            fin = fin + timedelta(days=7)
+
+    # Respuesta final
+    if creados == 0:
+        raise HTTPException(409, "Ese evento ya está guardado")
+    mensaje = f"Eventos guardados: {creados}"
+    if choques:
+        mensaje += ". Ojo: se cruza con " + ", ".join(sorted(set(choques)))
+    return {"mensaje": mensaje, "choques": choques}
+
+@app.delete("/eventos/{id}")
+def borrar_evento(id: int):
+    if calendario.borrar(id) == 0:
+        raise HTTPException(404, "Ese evento no existe")
+    return {"mensaje": "Borrado"}
+
+@app.put("/eventos/{id}/hecho")
+def marcar_evento(id: int):
+    if calendario.marcar(id) == 0:
+        raise HTTPException(404, "Ese evento no existe")
+    return {"mensaje": "Actualizado"}

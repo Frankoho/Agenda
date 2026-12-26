@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi agenda</title>
+<style>
+  :root { --turno:#d97706; --clase:#2563eb; --entrega:#7c3aed; --personal:#059669; --choque:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #f4f5f7; color: #1f2937; font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 1200px; margin: auto; }
+  h1, h2 { margin: 0 0 12px; }
+  h2 { font-size: 1.15rem; }
+  section { background: white; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  label { display: grid; gap: 4px; font-size: .85rem; color: #4b5563; }
+  input, select, button { font: inherit; padding: 8px 10px; border: 1px solid #9ca3af; border-radius: 8px; background: white; }
+  button { cursor: pointer; }
+  .principal { background: #1f2937; color: white; border-color: #1f2937; }
+  #aviso { margin: 12px 0 0; font-weight: 600; min-height: 1.4em; }
+  .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .barra h2 { margin: 0 auto 0 0; }
+  #semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .dia { background: #f4f5f7; border-radius: 8px; padding: 8px; min-height: 140px; }
+  .dia.hoy { outline: 2px solid #1f2937; }
+  .dia h3 { margin: 0 0 8px; font-size: .9rem; }
+  .evento { background: white; border-left: 5px solid; border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: .85rem; overflow-wrap: anywhere; }
+  .evento small { display: block; color: #4b5563; }
+  .turno { border-color: var(--turno); } .clase { border-color: var(--clase); }
+  .entrega { border-color: var(--entrega); } .personal { border-color: var(--personal); }
+  .evento.choque { background: #fee2e2; }
+  .evento .alerta { color: #b91c1c; font-weight: 600; }
+  @media (max-width: 800px) { body { padding: 12px; } #semana { grid-template-columns: 1fr; } .dia { min-height: 0; } }
+    
+    .evento button { padding: 2px 8px; margin-top: 4px; font-size: .75rem; }
+  .evento button + button { margin-left: 4px; }
+  .evento.hecho strong { text-decoration: line-through; color: #6b7280; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mi agenda</h1>
+
+  <section>
+    <h2>Agregar evento</h2>
+    <form id="formulario">
+      <label>Título <input name="titulo" required></label>
+      <label>Tipo
+        <select name="tipo">
+          <option value="clase">Clase</option>
+          <option value="turno">Turno</option>
+          <option value="entrega">Entrega</option>
+          <option value="personal">Personal</option>
+        </select>
+      </label>
+      <label>Fecha <input type="date" name="fecha" required></label>
+      <label><span id="textoInicio">Empieza</span> <input type="time" name="inicio" required></label>
+      <label id="campoFin">Termina <input type="time" name="fin" required></label>
+      <label>Origen <input name="origen" placeholder="UdeA, INCCA, Manila"></label>
+      <label>Repetir hasta (opcional) <input type="date" name="repetir"></label>
+      <button class="principal">Guardar</button>
+    </form>
+    <p id="aviso" role="status"></p>
+  </section>
+
+  <section>
+    <h2>Hoy</h2>
+    <div id="hoy"></div>
+  </section>
+  <section>
+  <h2>Próximas entregas</h2>
+  <div id="entregas"></div>
+  </section>
+
+  <section>
+    <div class="barra">
+      <h2 id="tituloSemana"></h2>
+      <button id="anterior">Anterior</button>
+      <button id="actual">Esta semana</button>
+      <button id="siguiente">Siguiente</button>
+      <label>Ir a <input type="date" id="irA"></label>
+    </div>
+    <div id="semana"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const formulario = $("formulario");
+let eventos = [];
+let lunes = lunesDe(new Date());
+
+// ---- Fechas ----
+function clave(f) {   // Date -> "2027-02-10"
+  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+}
+function mover(f, dias) { return new Date(f.getFullYear(), f.getMonth(), f.getDate() + dias); }
+function lunesDe(f) { return mover(f, -((f.getDay() + 6) % 7)); }
+
+// ---- La misma regla de choque que usa calendario.py ----
+function chocaCon(e) {
+  if (!e.fin) return [];
+  return eventos.filter(o => o.id !== e.id && o.fin && o.inicio < e.fin && o.fin > e.inicio);
+}
+
+// ---- Dibujar ----
+function tarjeta(e) {
+  const caja = document.createElement("div");
+  caja.className = `evento ${e.tipo}`;
+  if (e.hecho) caja.classList.add("hecho");
+  const hora = e.fin
+    ? `${e.inicio.slice(11)} a ${e.fin.slice(11)}`
+    : `Entregar el ${e.inicio.slice(8, 10)}/${e.inicio.slice(5, 7)}/${e.inicio.slice(0, 4)} a las ${e.inicio.slice(11)}`;
+  linea(caja, "strong", e.titulo);
+  linea(caja, "small", [hora, e.tipo, e.origen].filter(Boolean).join(" · "));
+  const choques = chocaCon(e);
+  if (choques.length) {
+    caja.classList.add("choque");
+    linea(caja, "small", "Choca con " + choques.map(c => c.titulo).join(", ")).className = "alerta";
+  }
+
+  // Solo las entregas se marcan como hechas
+  if (e.tipo === "entrega") {
+    const hecha = linea(caja, "button", e.hecho ? "Deshacer" : "Hecha");
+    hecha.onclick = async () => {
+      const r = await fetch(`/eventos/${e.id}/hecho`, { method: "PUT" });
+      avisar(r.ok ? "Actualizado" : "No se pudo actualizar", !r.ok);
+      await cargar();
+    };
+  }
+
+  const boton = linea(caja, "button", "Borrar");
+  boton.onclick = async () => {
+    if (!confirm(`¿Borrar "${e.titulo}"?`)) return;
+    const r = await fetch(`/eventos/${e.id}`, { method: "DELETE" });
+    avisar(r.ok ? "Borrado" : "No se pudo borrar", !r.ok);
+    await cargar();
+  };
+  return caja;
+}
+function linea(padre, etiqueta, texto) {
+  const el = document.createElement(etiqueta);
+  el.textContent = texto;
+  padre.append(el);
+  return el;
+}
+function delDia(f) { return eventos.filter(e => e.inicio.startsWith(clave(f))); }
+
+function dibujar() {
+  const hoy = new Date();
+  const deHoy = delDia(hoy);
+  $("hoy").replaceChildren(...(deHoy.length ? deHoy.map(tarjeta) : ["No tienes nada para hoy."]));
+
+  const pendientes = eventos.filter(e => e.tipo === "entrega" && e.hecho === 0);
+  $("entregas").replaceChildren(...(pendientes.length ? pendientes.map(tarjeta) : ["No tienes entregas pendientes."]));
+
+  $("tituloSemana").textContent = "Semana del " + lunes.toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" });
+  $("semana").replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map(i => {
+    const f = mover(lunes, i);
+    const dia = document.createElement("div");
+    dia.className = "dia"  + (clave(f) === clave(hoy) ? " hoy" : "");
+    linea(dia, "h3", f.toLocaleDateString("es-CO", { weekday: "short", day: "numeric" }));
+    dia.append(...delDia(f).map(tarjeta));
+    return dia;
+  }));
+}
+
+// ---- Hablar con la API ----
+async function cargar() {
+  eventos = await (await fetch("/eventos")).json();
+  dibujar();
+}
+function avisar(texto, malo) {
+  $("aviso").textContent = texto;
+  $("aviso").style.color = malo ? "#b91c1c" : "#047857";
+}
+
+formulario.addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const d = Object.fromEntries(new FormData(formulario));
+  const evento = {
+    titulo: d.titulo.trim(),
+    tipo: d.tipo,
+    inicio: `${d.fecha} ${d.inicio}`,
+    fin: d.tipo === "entrega" ? null : `${d.fecha} ${d.fin}`,
+    origen: d.origen.trim() || null,
+    repetir_hasta: d.repetir || null,
+  };
+  try {
+    const r = await fetch("/eventos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(evento),
+    });
+    const datos = await r.json();
+    if (!r.ok) return avisar(typeof datos.detail === "string" ? datos.detail : "Revisa los datos", true);
+    avisar(datos.mensaje, datos.choques.length > 0);
+    lunes = lunesDe(new Date(d.fecha + "T00:00"));
+    formulario.titulo.value = "";
+    await cargar();
+  } catch {
+    avisar("No hay conexión con el servidor. ¿Está prendido?", true);
+  }
+});
+
+// Las entregas solo tienen hora límite
+formulario.tipo.addEventListener("change", () => {
+  const entrega = formulario.tipo.value === "entrega";
+  $("campoFin").hidden = entrega;
+  $("campoFin").style.display = entrega ? "none" : "";
+  formulario.fin.disabled = entrega;
+  $("textoInicio").textContent = entrega ? "Hora límite" : "Empieza";
+});
+
+$("anterior").onclick = () => { lunes = mover(lunes, -7); dibujar(); };
+$("siguiente").onclick = () => { lunes = mover(lunes, 7); dibujar(); };
+$("actual").onclick = () => { lunes = lunesDe(new Date()); dibujar(); };
+$("irA").onchange = e => { if (e.target.value) { lunes = lunesDe(new Date(e.target.value + "T00:00")); dibujar(); } };
+
+formulario.fecha.value = clave(new Date());
+cargar().catch(() => avisar("No se pudieron cargar los eventos.", true));
+</script>
+</body>
+</html>
