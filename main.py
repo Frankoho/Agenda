@@ -7,6 +7,7 @@ from typing import Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -15,6 +16,7 @@ import claves
 
 app = FastAPI(title="Mi agenda")
 app.add_middleware(SessionMiddleware, secret_key=os.environ.get("AGENDA_SECRETO") or secrets.token_hex(32))
+app.mount("/publico", StaticFiles(directory=calendario.CARPETA / "publico"))
 
 class Evento(BaseModel):
     titulo: str
