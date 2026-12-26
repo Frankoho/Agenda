@@ -104,3 +104,9 @@ def entrar(datos: Entrada, request: Request):
      raise HTTPException(401, "Usuario o contraseña incorrectos")
     request.session["usuario"] = encontrado["usuario"]
     return {"mensaje": "Bienvenido"}
+
+
+@app.post("/salir")
+def salir(request: Request):
+    request.session.clear()
+    return {"mensaje": "Hasta luego"}

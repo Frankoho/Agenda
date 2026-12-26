@@ -40,6 +40,7 @@
 <body>
 <main>
   <h1>Mi agenda</h1>
+  <p><button id="salir">Salir</button></p>
 
   <section>
     <h2>Agregar evento</h2>
@@ -167,7 +168,9 @@ function dibujar() {
 
 // ---- Hablar con la API ----
 async function cargar() {
-  eventos = await (await fetch("/eventos")).json();
+    const r = await fetch("/eventos");
+  if (r.status === 401) return location.href = "/entrar";
+  eventos = await r.json();
   dibujar();
 }
 function avisar(texto, malo) {
@@ -214,6 +217,10 @@ formulario.tipo.addEventListener("change", () => {
 
 $("anterior").onclick = () => { lunes = mover(lunes, -7); dibujar(); };
 $("siguiente").onclick = () => { lunes = mover(lunes, 7); dibujar(); };
+$("salir").onclick = async () => {
+  await fetch("/salir", { method: "POST" });
+  location.href = "/entrar";
+};
 $("actual").onclick = () => { lunes = lunesDe(new Date()); dibujar(); };
 $("irA").onchange = e => { if (e.target.value) { lunes = lunesDe(new Date(e.target.value + "T00:00")); dibujar(); } };
 
