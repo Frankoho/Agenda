@@ -32,6 +32,10 @@
   button:hover { background: var(--fondo); }
   .principal, .principal:hover { background: var(--sol); border-color: var(--sol); font-weight: 700; }
   #aviso { margin: 12px 0 0; font-weight: 600; min-height: 1.4em; }
+  #voz { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--suave); font-size: .9rem; }
+  #voz[hidden] { display: none; }
+  #dictar { font-size: 1rem; background: var(--indigo); color: white; border-color: var(--indigo); }
+  #dictar.oyendo { background: var(--choque); border-color: var(--choque); }
   .barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 14px; }
   .barra h2 { margin: 0 auto 0 0; align-self: center; }
   #semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
@@ -68,6 +72,10 @@
 <main>
   <section>
     <h2 id="tituloFormulario">Agregar evento</h2>
+    <div id="voz" hidden>
+      <button type="button" id="dictar">🎤 Dictar</button>
+      <span>Di algo como: "entrega de Salud Pública el jueves a las 6 de la tarde"</span>
+    </div>
     <form id="formulario">
       <label>Título <input name="titulo" required></label>
       <label>Tipo
@@ -110,6 +118,7 @@
   </section>
 </main>
 
+<script src="/publico/dictado.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const formulario = $("formulario");
@@ -281,6 +290,49 @@ $("salir").onclick = async () => {
 };
 $("actual").onclick = () => { lunes = lunesDe(new Date()); dibujar(); };
 $("irA").onchange = e => { if (e.target.value) { lunes = lunesDe(new Date(e.target.value + "T00:00")); dibujar(); } };
+
+// ---- Dictar: llena el formulario, pero guardar siempre lo decides tú ----
+const Reconocedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Reconocedor) {
+  $("voz").hidden = false;
+  let oido = null;
+  const apagar = () => {
+    oido = null;
+    $("dictar").classList.remove("oyendo");
+    $("dictar").textContent = "🎤 Dictar";
+  };
+  $("dictar").onclick = () => {
+    if (oido) return oido.stop();
+    oido = new Reconocedor();
+    oido.lang = "es-CO";
+    oido.onresult = ev => llenarCon(ev.results[0][0].transcript);
+    oido.onerror = ev => avisar(
+      ev.error === "not-allowed" ? "Dale permiso al micrófono para poder dictar." :
+      ev.error === "no-speech" ? "No te escuché. Prueba otra vez." : "No se pudo usar el dictado.", true);
+    oido.onend = apagar;
+    try {
+      oido.start();
+    } catch {
+      apagar();
+      return avisar("No se pudo usar el dictado.", true);
+    }
+    $("dictar").classList.add("oyendo");
+    $("dictar").textContent = "Te escucho… toca para parar";
+    avisar("");
+  };
+}
+function llenarCon(frase) {
+  const d = entenderFrase(frase);
+  dejarDeEditar();
+  for (const campo of ["titulo", "tipo", "fecha", "inicio", "fin", "origen"]) formulario[campo].value = d[campo];
+  formulario.repetir.value = "";
+  ajustarTipo();
+  const faltan = [
+    !d.titulo && "el título", !d.fecha && "la fecha", !d.inicio && "la hora",
+    d.tipo !== "entrega" && !d.fin && "la hora de fin",
+  ].filter(Boolean);
+  avisar(`Entendí: "${frase}". ` + (faltan.length ? "Falta " + faltan.join(", ") + "." : "Revisa y guarda."), faltan.length > 0);
+}
 
 formulario.fecha.value = clave(new Date());
 cargar().catch(() => avisar("No se pudieron cargar los eventos.", true));

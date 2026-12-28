@@ -14,6 +14,7 @@ Estudio y trabajo por turnos que cambian cada semana. Necesitaba ver de un vista
 - Marca en rojo los eventos que se cruzan y dice con cuál chocan.
 - Repite un evento cada semana hasta la fecha que elijas.
 - Lista las entregas pendientes y permite marcarlas como hechas.
+- Entiende frases dictadas, como "entrega de Salud Pública el jueves a las 6", y llena el formulario.
 - Pide usuario y contraseña, y frena los intentos repetidos.
 - Se instala en el celular como una app.
 
@@ -48,6 +49,7 @@ La documentación de la API queda en `http://127.0.0.1:8000/docs`.
 | `claves.py` | Protege las contraseñas con sal y scrypt |
 | `crear_usuario.py` | Crea un usuario desde la terminal |
 | `index.html` y `entrar.html` | Las pantallas |
+| `publico/dictado.js` | Convierte una frase en los datos de un evento |
 | `publico/` | Logo, íconos y la ficha de la app |
 | `.github/workflows/publicar.yml` | Sube cada cambio al servidor |
 
@@ -80,4 +82,4 @@ Este es uno de los proyectos que hago para autoformarme. Busqué crear algo úti
 - [x] Instalarla en el celular como PWA
 - [x] Publicación automática con GitHub Actions
 - [ ] Notificaciones de entregas
-- [ ] Agregar eventos por voz
+- [x] Agregar eventos por voz
