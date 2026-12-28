@@ -39,4 +39,45 @@ jobs:
           done
           curl -sS --fail-with-body -o /dev/null -X POST -H "Authorization: Token $TOKEN" \
             "$API/v1/user/$USUARIO/websites/$USUARIO.pythonanywhere.com/reload/"
+          echo "Listo"name: Publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: publicar
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+
+      # Si la app no arranca, se detiene aquí y el servidor no cambia.
+      - name: Revisar que la app arranque
+        run: |
+          pip install -r requirements.txt
+          python -c "import main"
+
+      - name: Subir los archivos y reiniciar
+        env:
+          TOKEN: ${{ secrets.PYTHONANYWHERE_TOKEN }}
+          USUARIO: FrancoAguirre
+        run: |
+          set -euo pipefail
+          API=https://www.pythonanywhere.com/api
+          git ls-files '*.py' '*.html' requirements.txt publico | while read -r archivo; do
+            echo "Subiendo $archivo"
+            curl -sS --fail-with-body -o /dev/null -H "Authorization: Token $TOKEN" \
+              -F "content=@$archivo" "$API/v0/user/$USUARIO/files/path/home/$USUARIO/agenda/$archivo"
+          done
+          curl -sS --fail-with-body -o /dev/null -X POST -H "Authorization: Token $TOKEN" \
+            "$API/v1/user/$USUARIO/websites/$USUARIO.pythonanywhere.com/reload/"
           echo "Listo"

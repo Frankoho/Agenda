@@ -25,6 +25,12 @@ def conectar():
         clave   TEXT NOT NULL
     )
     """)
+    db.execute("""
+    CREATE TABLE IF NOT EXISTS celulares (
+        direccion TEXT PRIMARY KEY,
+        datos     TEXT NOT NULL
+    )
+    """)
     return db
 
 def agregar(titulo, tipo, inicio, fin=None, origen=None):
@@ -95,5 +101,21 @@ def buscar_usuario(usuario):
     db = conectar()
     try:
         return db.execute("SELECT * FROM usuarios WHERE usuario = ?", (usuario,)).fetchone()
+    finally:
+        db.close()
+
+def guardar_celular(direccion, datos):
+    db = conectar()
+    try:
+        db.execute("INSERT OR REPLACE INTO celulares (direccion, datos) VALUES (?, ?)", (direccion, datos))
+        db.commit()
+    finally:
+        db.close()
+
+def quitar_celular(direccion):
+    db = conectar()
+    try:
+        db.execute("DELETE FROM celulares WHERE direccion = ?", (direccion,))
+        db.commit()
     finally:
         db.close()

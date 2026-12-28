@@ -102,7 +102,11 @@
     <div id="hoy"></div>
   </section>
   <section>
-  <h2>Próximas entregas</h2>
+    <div class="barra">
+      <h2>Próximas entregas</h2>
+      <button id="avisos" hidden>🔔 Activar avisos</button>
+    </div>
+    <p id="avisoAvisos" role="status" hidden></p>
   <div id="entregas"></div>
   </section>
 
@@ -339,6 +343,70 @@ function llenarCon(frase) {
   ].filter(Boolean);
   avisar(`Entendí: "${frase}". ` + (faltan.length ? "Falta " + faltan.join(", ") + "." : "Revisa y guarda."), faltan.length > 0);
 }
+
+// ---- Avisos de entregas en el celular ----
+let suscripcion = null;
+function decir(texto) {
+  $("avisoAvisos").textContent = texto;
+  $("avisoAvisos").hidden = !texto;
+}
+function pintarAvisos() {
+  $("avisos").textContent = suscripcion ? "🔕 Apagar avisos" : "🔔 Activar avisos";
+}
+async function mandarCelular(metodo) {
+  const r = await fetch("/avisos", {
+    method: metodo,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(suscripcion),
+  });
+  if (!r.ok) throw new Error("El servidor no aceptó el cambio");
+}
+async function prepararAvisos() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+  await navigator.serviceWorker.register("/sw.js");
+  const listo = await navigator.serviceWorker.ready;
+  suscripcion = await listo.pushManager.getSubscription();
+  pintarAvisos();
+  $("avisos").hidden = false;
+  $("avisos").onclick = async () => {
+    $("avisos").disabled = true;
+    decir("");
+    try {
+      if (suscripcion) {
+        await mandarCelular("DELETE");
+        await suscripcion.unsubscribe();
+        suscripcion = null;
+        decir("Listo, ya no te aviso en este equipo.");
+      } else {
+        if (await Notification.requestPermission() !== "granted") {
+          return decir("Dale permiso a las notificaciones para poder avisarte.");
+        }
+        const r = await fetch("/avisos");
+        const datos = await r.json();
+        if (!r.ok) return decir(datos.detail);
+        const llave = atob(datos.publica.replace(/-/g, "+").replace(/_/g, "/"));
+        suscripcion = await listo.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: Uint8Array.from(llave, c => c.charCodeAt(0)),
+        });
+        try {
+          await mandarCelular("POST");
+        } catch (error) {
+          await suscripcion.unsubscribe();
+          suscripcion = null;
+          throw error;
+        }
+        decir("Listo: te aviso 7 días antes, 2 días antes y el mismo día en la mañana.");
+      }
+    } catch {
+      decir("No se pudo cambiar. Prueba otra vez.");
+    } finally {
+      pintarAvisos();
+      $("avisos").disabled = false;
+    }
+  };
+}
+prepararAvisos().catch(() => {});
 
 formulario.fecha.value = clave(new Date());
 cargar().catch(() => avisar("No se pudieron cargar los eventos.", true));

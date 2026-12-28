@@ -1,0 +1,24 @@
+name: Avisos
+
+on:
+  schedule:
+    - cron: "43 11 * * *"   # 6:43 a. m. en Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pywebpush requests
+      - run: python avisar.py
+        env:
+          TOKEN: ${{ secrets.PYTHONANYWHERE_TOKEN }}
+          USUARIO: FrancoAguirre
+          PRUEBA: ${{ github.event_name == 'workflow_dispatch' && 'si' || '' }}

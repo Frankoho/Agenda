@@ -1,3 +1,4 @@
+import json
 import secrets
 import sqlite3
 import time
@@ -7,7 +8,7 @@ from typing import Literal, Optional
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
 import calendario
@@ -146,3 +147,29 @@ def entrar(datos: Entrada, request: Request):
 def salir(request: Request):
     request.session.clear()
     return {"mensaje": "Hasta luego"}
+
+# ---- Avisos al celular (los manda avisar.py) ----
+class Celular(BaseModel):
+    endpoint: str = Field(pattern="^https://", max_length=1000)
+    keys: dict[str, str] = {}
+
+@app.get("/sw.js", include_in_schema=False)
+def segundo_plano():
+    return FileResponse(calendario.CARPETA / "publico" / "sw.js", headers={"Cache-Control": "no-cache"})
+
+@app.get("/avisos", dependencies=[Depends(exigir_entrada)])
+def llave_avisos():
+    ruta = calendario.CARPETA / "llaves_avisos.json"
+    if not ruta.exists():
+        raise HTTPException(503, "Los avisos todavía no están listos en el servidor")
+    return {"publica": json.loads(ruta.read_text())["publica"]}
+
+@app.post("/avisos", dependencies=[Depends(exigir_entrada)])
+def activar_avisos(c: Celular):
+    calendario.guardar_celular(c.endpoint, json.dumps({"endpoint": c.endpoint, "keys": c.keys}))
+    return {"mensaje": "Avisos activados"}
+
+@app.delete("/avisos", dependencies=[Depends(exigir_entrada)])
+def apagar_avisos(c: Celular):
+    calendario.quitar_celular(c.endpoint)
+    return {"mensaje": "Avisos apagados"}

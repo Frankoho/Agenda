@@ -4,3 +4,5 @@ agenda.db
 prueba.py
 cargar_horario.py
 secreto.txt
+llaves_avisos.json
+copia.db
