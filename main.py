@@ -51,8 +51,8 @@ def ver_eventos():
     return calendario.listar()
 
 def validar(e: Evento):
-    if e.tipo != "entrega" and e.fin is None:
-        raise HTTPException(422, "Falta la hora de fin")
+    if e.tipo in ("turno", "clase") and e.fin is None:
+        raise HTTPException(422, "Los turnos y las clases necesitan hora de fin")
     if e.fin and e.fin <= e.inicio:
         raise HTTPException(422, "El fin debe ser después del inicio")
     if e.repetir_hasta and e.repetir_hasta < e.inicio.date():

@@ -30,9 +30,12 @@ def conectar():
 def agregar(titulo, tipo, inicio, fin=None, origen=None):
     db = conectar()
     try:
-        choques = db.execute(
-            "SELECT titulo FROM eventos WHERE inicio < ? AND fin > ?",
-            (fin, inicio),
+        # Las entregas no chocan con nada. Un evento sin hora de fin cuenta solo por su inicio.
+        choques = [] if tipo == "entrega" else db.execute(
+            """SELECT titulo FROM eventos
+               WHERE tipo != 'entrega'
+               AND ((inicio < ? AND COALESCE(fin, inicio) > ?) OR inicio = ?)""",
+            (fin or inicio, inicio, inicio),
         ).fetchall()
         db.execute(
             "INSERT INTO eventos (titulo, tipo, inicio, fin, origen) VALUES (?, ?, ?, ?, ?)",

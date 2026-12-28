@@ -88,7 +88,7 @@
       </label>
       <label>Fecha <input type="date" name="fecha" required></label>
       <label><span id="textoInicio">Empieza</span> <input type="time" name="inicio" required></label>
-      <label id="campoFin">Termina <input type="time" name="fin" required></label>
+      <label id="campoFin"><span id="textoFin">Termina</span> <input type="time" name="fin" required></label>
       <label>Origen <input name="origen" placeholder="UdeA, INCCA, Manila"></label>
       <label id="campoRepetir">Repetir hasta (opcional) <input type="date" name="repetir"></label>
       <button class="principal" id="guardar">Guardar</button>
@@ -135,8 +135,10 @@ function lunesDe(f) { return mover(f, -((f.getDay() + 6) % 7)); }
 
 // ---- La misma regla de choque que usa calendario.py ----
 function chocaCon(e) {
-  if (!e.fin) return [];
-  return eventos.filter(o => o.id !== e.id && o.fin && o.inicio < e.fin && o.fin > e.inicio);
+  if (e.tipo === "entrega") return [];
+  const fin = x => x.fin || x.inicio;   // sin hora de fin, cuenta solo el inicio
+  return eventos.filter(o => o.id !== e.id && o.tipo !== "entrega" &&
+    ((o.inicio < fin(e) && fin(o) > e.inicio) || o.inicio === e.inicio));
 }
 
 // ---- Dibujar ----
@@ -146,6 +148,7 @@ function tarjeta(e) {
   if (e.hecho) caja.classList.add("hecho");
   const hora = e.fin
     ? `${e.inicio.slice(11)} a ${e.fin.slice(11)}`
+    : e.tipo !== "entrega" ? `Desde las ${e.inicio.slice(11)}`
     : `Entregar el ${e.inicio.slice(8, 10)}/${e.inicio.slice(5, 7)}/${e.inicio.slice(0, 4)} a las ${e.inicio.slice(11)}`;
   linea(caja, "strong", e.titulo);
   linea(caja, "small", [hora, e.tipo, e.origen].filter(Boolean).join(" · "));
@@ -223,7 +226,7 @@ formulario.addEventListener("submit", async ev => {
     titulo: d.titulo.trim(),
     tipo: d.tipo,
     inicio: `${d.fecha} ${d.inicio}`,
-    fin: d.tipo === "entrega" ? null : `${d.fecha} ${d.fin}`,
+    fin: d.tipo === "entrega" || !d.fin ? null : `${d.fecha} ${d.fin}`,
     origen: d.origen.trim() || null,
     repetir_hasta: editando ? null : d.repetir || null,
   };
@@ -245,12 +248,15 @@ formulario.addEventListener("submit", async ev => {
   }
 });
 
-// Las entregas solo tienen hora límite
+// Las entregas solo tienen hora límite; en lo personal, la hora de fin es opcional
 function ajustarTipo() {
   const entrega = formulario.tipo.value === "entrega";
   $("campoFin").hidden = entrega;
   $("campoFin").style.display = entrega ? "none" : "";
   formulario.fin.disabled = entrega;
+  const personal = formulario.tipo.value === "personal";
+  formulario.fin.required = !entrega && !personal;
+  $("textoFin").textContent = personal ? "Termina (opcional)" : "Termina";
   $("textoInicio").textContent = entrega ? "Hora límite" : "Empieza";
 }
 formulario.tipo.addEventListener("change", ajustarTipo);
@@ -329,7 +335,7 @@ function llenarCon(frase) {
   ajustarTipo();
   const faltan = [
     !d.titulo && "el título", !d.fecha && "la fecha", !d.inicio && "la hora",
-    d.tipo !== "entrega" && !d.fin && "la hora de fin",
+    ["turno", "clase"].includes(d.tipo) && !d.fin && "la hora de fin",
   ].filter(Boolean);
   avisar(`Entendí: "${frase}". ` + (faltan.length ? "Falta " + faltan.join(", ") + "." : "Revisa y guarda."), faltan.length > 0);
 }
